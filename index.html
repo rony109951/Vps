@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PyCloud VPS | لوحة استضافة بايثون</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #060811;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .code-font { font-family: 'Fira Code', monospace; }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at 18% 22%, #18224d 0%, #060811 65%);
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(129, 140, 248, 0.25);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+        }
+
+        .glow-btn {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 55%, #ec4899 100%);
+            transition: all 0.25s ease;
+        }
+        .glow-btn:hover {
+            box-shadow: 0 0 24px rgba(168, 85, 247, 0.7);
+            transform: translateY(-1px);
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 3px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- تنبيه مهم للاستضافة الثابتة -->
+    <div class="bg-amber-500/15 border-b border-amber-400/30 text-amber-200 text-xs px-4 py-2 text-center">
+        <i class="fa-solid fa-circle-info ml-1"></i>
+        هذه نسخة واجهة ثابتة (Static HTML/CSS/JS) متوافقة مع الاستضافات الثابتة؛ لتشغيل سكريبتات بايثون وتثبيت مكاتب <code class="code-font">pip</code> فعلياً تحتاج إلى سيرفر VPS أو منصة تدعم تشغيل بايثون.
+    </div>
+
+    <!-- الشريط العلوي -->
+    <nav class="glass-panel border-b border-indigo-500/20 px-6 py-4 flex flex-wrap justify-between items-center gap-3 sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/35">
+                <i class="fa-brands fa-python text-2xl text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-black bg-clip-text text-transparent bg-gradient-to-l from-indigo-300 via-purple-300 to-pink-300">
+                    PyCloud VPS
+                </h1>
+                <p class="text-xs text-slate-400">لوحة إدارة مشاريع ومكاتب بايثون</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <span id="status-badge" class="px-3.5 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-slate-500" id="status-dot"></span>
+                <span id="status-text">متوقف (Offline)</span>
+            </span>
+        </div>
+    </nav>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="container mx-auto px-4 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- العمود الجانبي -->
+        <div class="lg:col-span-4 space-y-6">
+
+            <!-- بطاقة الموارد -->
+            <div class="glass-panel rounded-2xl p-5">
+                <h2 class="text-base font-bold mb-4 flex items-center gap-2 text-indigo-300">
+                    <i class="fa-solid fa-microchip"></i> مؤشرات الأداء
+                </h2>
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span>المعالج (CPU)</span>
+                            <span id="cpu-val" class="text-indigo-400 font-bold">14%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2">
+                            <div id="cpu-bar" class="bg-gradient-to-r from-indigo-500 to-cyan-400 h-2 rounded-full transition-all duration-500" style="width: 14%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span>الذاكرة (RAM)</span>
+                            <span id="ram-val" class="text-purple-400 font-bold">32%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2">
+                            <div id="ram-bar" class="bg-gradient-to-r from-purple-500 to-pink-500 h-2 rounded-full transition-all duration-500" style="width: 32%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span>التخزين (SSD)</span>
+                            <span id="disk-val" class="text-emerald-400 font-bold">21%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2">
+                            <div id="disk-bar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-2 rounded-full transition-all duration-500" style="width: 21%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- مولّد أوامر تثبيت المكاتب -->
+            <div class="glass-panel rounded-2xl p-5">
+                <h2 class="text-base font-bold mb-2 flex items-center gap-2 text-purple-300">
+                    <i class="fa-solid fa-box-open"></i> مولّد أوامر تثبيت المكاتب (PIP)
+                </h2>
+                <p class="text-xs text-slate-400 mb-3">أضف المكاتب المطلوبة لتوليد أمر <code class="code-font text-purple-300">pip install</code> وملف <code class="code-font text-purple-300">requirements.txt</code> جاهز للنسخ.</p>
+
+                <div class="flex gap-2 mb-3">
+                    <input type="text" id="pkg-input" placeholder="مثال: pyTelegramBotAPI requests" dir="ltr"
+                        onkeypress="if(event.key==='Enter') addPackage()"
+                        class="w-full bg-slate-900/90 border border-indigo-500/30 rounded-xl px-3 py-2 text-xs code-font focus:outline-none focus:border-purple-500 text-white">
+                    <button onclick="addPackage()" class="glow-btn px-4 py-2 rounded-xl text-xs font-bold text-white whitespace-nowrap">
+                        <i class="fa-solid fa-plus ml-1"></i> إضافة
+                    </button>
+                </div>
+
+                <div id="pkg-tags" class="flex flex-wrap gap-1.5 mb-3"></div>
+
+                <div class="bg-black/75 border border-slate-800 rounded-xl p-3 code-font text-xs text-emerald-400 flex items-center justify-between gap-2" dir="ltr">
+                    <code id="pip-cmd" class="overflow-x-auto whitespace-nowrap">pip install pyTelegramBotAPI requests</code>
+                    <button onclick="copyPipCmd()" class="text-slate-400 hover:text-white shrink-0" title="نسخ الأمر">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- العمود الرئيسي -->
+        <div class="lg:col-span-8 space-y-6">
+
+            <!-- محرر الأكواد -->
+            <div class="glass-panel rounded-2xl p-5">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-file-code text-indigo-400 text-lg"></i>
+                        <input type="text" id="filename-input" value="main.py" dir="ltr"
+                            class="bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5 text-sm code-font text-indigo-300 focus:outline-none focus:border-indigo-500">
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="simulateRun()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-play"></i> محاكاة التشغيل
+                        </button>
+                        <button onclick="stopSim()" class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-stop"></i> إيقاف
+                        </button>
+                        <button onclick="downloadScript()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-download"></i> تحميل الملف
+                        </button>
+                    </div>
+                </div>
+
+                <textarea id="code-editor" dir="ltr" rows="13" spellcheck="false"
+                    class="w-full bg-[#070a12] border border-slate-800 rounded-xl p-4 code-font text-xs sm:text-sm text-cyan-300 focus:outline-none focus:border-indigo-500 leading-relaxed">import time
+import datetime
+
+print("🚀 تم تشغيل سكريبت بايثون بنجاح!")
+counter = 1
+while counter <= 5:
+    now = datetime.datetime.now().strftime("%H:%M:%S")
+    print(f"[{now}] نبضة رقم #{counter} - جاهز للعمل على السيرفر")
+    counter += 1
+    time.sleep(1)</textarea>
+            </div>
+
+            <!-- شاشة الكونسول -->
+            <div class="glass-panel rounded-2xl p-5">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-sm font-bold flex items-center gap-2 text-slate-300">
+                        <i class="fa-solid fa-terminal text-purple-400"></i> سجل المخرجات (Console Preview)
+                    </h3>
+                    <button onclick="document.getElementById('console-box').innerHTML=''" class="text-xs text-slate-400 hover:text-white transition">
+                        <i class="fa-solid fa-trash"></i> مسح
+                    </button>
+                </div>
+                <div id="console-box" dir="ltr"
+                    class="bg-[#04060a] border border-slate-800/90 rounded-xl p-4 h-52 overflow-y-auto code-font text-xs text-slate-300 space-y-1">
+                    <div class="text-slate-500">Ready...</div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // الخلفية المتحركة
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+
+        const particles = Array.from({ length: 65 }, () => ({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            vx: (Math.random() - 0.5) * 0.65,
+            vy: (Math.random() - 0.5) * 0.65,
+            size: Math.random() * 2 + 1
+        }));
+
+        function animateBg() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, idx) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(129, 140, 248, 0.65)';
+                ctx.fill();
+
+                for (let j = idx + 1; j < particles.length; j++) {
+                    const p2 = particles[j];
+                    const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                    if (dist < 135) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = `rgba(168, 85, 247, ${0.28 - dist / 480})`;
+                        ctx.lineWidth = 1;
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                }
+            });
+            requestAnimationFrame(animateBg);
+        }
+        animateBg();
+        window.addEventListener('resize', resizeCanvas);
+
+        // إدارة قائمة المكاتب
+        let packages = ["pyTelegramBotAPI", "requests"];
+        function renderPackages() {
+            const box = document.getElementById('pkg-tags');
+            box.innerHTML = packages.map((pkg, i) => `
+                <span class="bg-indigo-950/80 border border-indigo-500/30 text-indigo-200 text-xs code-font px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+                    ${pkg}
+                    <button onclick="removePackage(${i})" class="text-rose-400 hover:text-rose-300">×</button>
+                </span>
+            `).join('');
+            document.getElementById('pip-cmd').innerText = packages.length
+                ? `pip install ${packages.join(" ")}`
+                : "pip install <package_name>";
+        }
+        function addPackage() {
+            const input = document.getElementById('pkg-input');
+            const items = input.value.trim().split(/[\s,]+/).filter(Boolean);
+            items.forEach(item => {
+                if (!packages.includes(item)) packages.push(item);
+            });
+            input.value = '';
+            renderPackages();
+        }
+        function removePackage(idx) {
+            packages.splice(idx, 1);
+            renderPackages();
+        }
+        function copyPipCmd() {
+            navigator.clipboard.writeText(document.getElementById('pip-cmd').innerText);
+            alert("تم نسخ أمر التثبيت!");
+        }
+        renderPackages();
+
+        // محاكاة التشغيل وتحميل الملف
+        let simTimer = null;
+        function setRunningState(running) {
+            const badge = document.getElementById('status-badge');
+            const dot = document.getElementById('status-dot');
+            const text = document.getElementById('status-text');
+            if (running) {
+                badge.className = "px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-500/40 flex items-center gap-2";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping";
+                text.innerText = "قيد المحاكاة (Running)";
+            } else {
+                badge.className = "px-3.5 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-2";
+                dot.className = "w-2 h-2 rounded-full bg-slate-500";
+                text.innerText = "متوقف (Offline)";
+            }
+        }
+
+        function simulateRun() {
+            stopSim();
+            const consoleBox = document.getElementById('console-box');
+            const filename = document.getElementById('filename-input').value || 'main.py';
+            consoleBox.innerHTML = `<div class="text-cyan-400">[Preview] Running ${filename} (Static host mode - local/VPS needed for real Python execution)</div>`;
+            setRunningState(true);
+            let step = 1;
+            simTimer = setInterval(() => {
+                const now = new Date().toTimeString().split(' ')[0];
+                consoleBox.innerHTML += `<div>[${now}] نبضة رقم #${step} - جاهز للعمل على السيرفر</div>`;
+                consoleBox.scrollTop = consoleBox.scrollHeight;
+                step++;
+                if (step > 6) stopSim();
+            }, 1000);
+        }
+
+        function stopSim() {
+            if (simTimer) clearInterval(simTimer);
+            simTimer = null;
+            setRunningState(false);
+        }
+
+        function downloadScript() {
+            let fname = document.getElementById('filename-input').value.trim() || 'main.py';
+            if (!fname.endsWith('.py')) fname += '.py';
+            const content = document.getElementById('code-editor').value;
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fname;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>

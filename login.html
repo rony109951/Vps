@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الدخول | PyCloud VPS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: radial-gradient(circle at 30% 30%, #171e42 0%, #060811 70%);
+            color: #fff;
+        }
+        .glass {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-8 w-full max-w-md text-center relative overflow-hidden">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/40">
+            <i class="fa-brands fa-python text-3xl text-white"></i>
+        </div>
+        <h1 class="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-l from-indigo-400 to-purple-400 mb-1">
+            PyCloud VPS
+        </h1>
+        <p class="text-xs text-slate-400 mb-6">أدخل كلمة المرور للوصول إلى لوحة تحكم السيرفر</p>
+
+        {% if error %}
+        <div class="bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs py-2 px-3 rounded-xl mb-4">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="POST" class="space-y-4">
+            <div class="relative">
+                <input type="password" name="password" required placeholder="كلمة المرور (الافتراضية: admin123)"
+                    class="w-full bg-slate-900/90 border border-indigo-500/30 rounded-xl px-4 py-3 text-sm text-center focus:outline-none focus:border-purple-500 text-white">
+            </div>
+            <button type="submit"
+                class="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 shadow-lg shadow-indigo-600/30 transition">
+                <i class="fa-solid fa-lock-open ml-2"></i> دخول للوحة التحكم
+            </button>
+        </form>
+    </div>
+</body>
+</html>
